@@ -10,6 +10,12 @@ const io = new Server(server, { maxHttpBufferSize: 4096 });
 // Render-এ আসল IP আসে cf-connecting-ip হেডারে
 const clientIp = s => (process.env.RENDER && s.handshake.headers['cf-connecting-ip']) || s.handshake.address;
 
+// আপত্তিকর শব্দ *** হয়ে যাবে। তালিকায় নিজের মতো শব্দ যোগ করুন।
+const BAD = new Set(['fuck','fucking','fucker','bitch','asshole','slut','whore','dick','pussy',
+  'magi','khanki','chudi','chod','bokachoda','madarchod','bainchod','kuttarbaccha',
+  'মাগি','মাগী','খানকি','চুদি','চোদ','বোকাচোদা','মাদারচোদ','বাইনচোদ','চুতমারানি']);
+const filter = t => t.replace(/[\p{L}\p{M}]+/gu, w => BAD.has(w.toLowerCase()) ? '***' : w);
+
 let waiting = [];
 const reports = new Map(); // ip -> রিপোর্টকারীদের ip
 const banned = new Map();  // ip -> নিষেধ শেষ হওয়ার সময়
@@ -49,7 +55,7 @@ io.on('connection', s => {
     if (typeof text !== 'string' || !text.trim() || !s.data.partner) return;
     if (s.data.times.length >= 6) return s.emit('slow');
     s.data.times.push(now);
-    const clean = text.trim().slice(0, 500);
+    const clean = filter(text.trim().slice(0, 500));
     s.data.partner.emit('msg', clean);
     s.emit('sent', clean);
   });

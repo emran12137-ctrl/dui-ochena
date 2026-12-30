@@ -16,7 +16,7 @@ h1{font-size:2.6rem;margin:0}
 .dots{display:flex;gap:56px;margin:24px 0;transition:gap .5s}
 .dots i{width:48px;height:48px;border-radius:50%;background:var(--me)}
 .dots i+i{background:#3fb8a9}
-#start{margin:auto 0}
+#start{margin:auto 0;min-height:0;overflow-y:auto}
 button,input{font:inherit;border:0;border-radius:10px;padding:10px 16px}
 button{background:var(--soft);color:var(--ink);cursor:pointer}
 button.go{background:var(--me);color:#1d2340;font-weight:600}
@@ -39,7 +39,17 @@ button:disabled{opacity:.45;cursor:default}
   <h1>দুই অচেনা</h1>
   <p>নাম নেই, অ্যাকাউন্ট নেই। একজন অপরিচিত মানুষের সঙ্গে কথা বলুন।</p>
   <p>ফোন নম্বর, ঠিকানা, পাসওয়ার্ড বা টাকা কাউকে দেবেন না।</p>
-  <p><label><input type="checkbox" id="adult"> আমার বয়স ১৮ বা তার বেশি</label></p>
+  <details><summary>ব্যবহারের নিয়ম পড়ুন</summary><ol>
+<li>শুধু ১৮ বছর বা তার বেশি বয়সীরা ব্যবহার করতে পারবেন।</li>
+<li>ভদ্রভাবে কথা বলুন। গালি, অপমান ও হুমকি নিষেধ।</li>
+<li>যৌন বা অশ্লীল মেসেজ নিষেধ।</li>
+<li>ধর্ম, জাতি, লিঙ্গ বা চেহারা নিয়ে আক্রমণ নিষেধ।</li>
+<li>টাকা, OTP, পাসওয়ার্ড চাওয়া বা প্রতারণা নিষেধ।</li>
+<li>নিজের বা অন্যের ফোন নম্বর, ঠিকানা বা ব্যক্তিগত তথ্য দেবেন না।</li>
+<li>বিজ্ঞাপন ও অচেনা লিংক পাঠানো নিষেধ।</li>
+<li>কেউ নিয়ম ভাঙলে রিপোর্ট করুন। একাধিক রিপোর্টে সাময়িকভাবে আটকানো হতে পারে।</li>
+</ol></details>
+  <p><label><input type="checkbox" id="adult"> আমার বয়স ১৮ বা তার বেশি, আর আমি নিয়ম মানব</label></p>
   <button class="go" id="begin" disabled>চ্যাট শুরু করুন</button>
 </section>
 <section id="chat" hidden>
