@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>দুই অচেনা</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef1f8;--ink:#1d2340;--soft:#dde2f0;--me:#ffc247;--them:#fff}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#151a30;--ink:#eef1f8;--soft:#2b3252;--them:#232a48}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 'Hind Siliguri',sans-serif}
+main{max-width:600px;height:100dvh;margin:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+[hidden]{display:none!important}
+h1{font-size:2.6rem;margin:0}
+.dots{display:flex;gap:56px;margin:24px 0;transition:gap .5s}
+.dots i{width:48px;height:48px;border-radius:50%;background:var(--me)}
+.dots i+i{background:#3fb8a9}
+#start{margin:auto 0}
+button,input{font:inherit;border:0;border-radius:10px;padding:10px 16px}
+button{background:var(--soft);color:var(--ink);cursor:pointer}
+button.go{background:var(--me);color:#1d2340;font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #3fb8a9}
+#chat{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
+#log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+#log p{margin:0;max-width:80%;padding:8px 14px;border-radius:16px;overflow-wrap:anywhere;white-space:pre-wrap}
+#log .me{align-self:flex-end;background:var(--me);color:#1d2340}
+#log .them{align-self:flex-start;background:var(--them)}
+#log .note{align-self:center;text-align:center;opacity:.7;font-size:.9rem}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+#text{flex:1;min-width:0;background:var(--them);color:var(--ink)}
+</style>
+</head>
+<body>
+<main>
+<section id="start">
+  <div class="dots"><i></i><i></i></div>
+  <h1>দুই অচেনা</h1>
+  <p>নাম নেই, অ্যাকাউন্ট নেই। একজন অপরিচিত মানুষের সঙ্গে কথা বলুন।</p>
+  <p>ফোন নম্বর, ঠিকানা, পাসওয়ার্ড বা টাকা কাউকে দেবেন না।</p>
+  <p><label><input type="checkbox" id="adult"> আমার বয়স ১৮ বা তার বেশি</label></p>
+  <button class="go" id="begin" disabled>চ্যাট শুরু করুন</button>
+</section>
+<section id="chat" hidden>
+  <div class="row"><button id="next">পরের জন</button><button id="block">ব্লক</button><button id="report">রিপোর্ট</button><button id="exit">বের হন</button></div>
+  <small id="online"></small>
+  <div id="log" aria-live="polite"></div>
+  <form class="row" id="form"><input id="text" maxlength="500" placeholder="মেসেজ লিখুন" autocomplete="off"><button class="go" id="send">পাঠান</button></form>
+</section>
+</main>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let socket;
+function add(text, cls = 'note') {
+  const p = document.createElement('p');
+  p.textContent = text; p.className = cls;
+  $('log').append(p); $('log').scrollTop = 1e9;
+}
+function state(on) { for (const id of ['text','send','block','report']) $(id).disabled = !on; }
+function next() { $('log').textContent = ''; state(false); socket.emit('find'); }
+$('adult').onchange = e => $('begin').disabled = !e.target.checked;
+$('begin').onclick = () => {
+  let id = Math.random().toString(36).slice(2);
+  try { id = localStorage.id || (localStorage.id = id); } catch {}
+  socket = io({ auth: { id, adult: true } });
+  $('start').hidden = true; $('chat').hidden = false;
+  socket.on('connect', next);
+  socket.on('online', n => $('online').textContent = 'এখন অনলাইনে: ' + n.toLocaleString('bn-BD'));
+  socket.on('waiting', () => add('কাউকে খোঁজা হচ্ছে…'));
+  socket.on('matched', () => { $('log').textContent = ''; add('একজনকে পাওয়া গেছে। সালাম দিন!'); state(true); $('text').focus(); });
+  socket.on('msg', t => add(t, 'them'));
+  socket.on('sent', t => add(t, 'me'));
+  socket.on('slow', () => add('একটু ধীরে পাঠান।'));
+  socket.on('left', () => { add('ওপাশের জন চলে গেছেন। “পরের জন” চাপুন।'); state(false); });
+  socket.on('banned', () => { add('রিপোর্টের কারণে আপনাকে ২৪ ঘণ্টার জন্য আটকানো হয়েছে।'); state(false); $('next').disabled = true; });
+  socket.on('disconnect', () => { add('সংযোগ বিচ্ছিন্ন হয়েছে।'); state(false); });
+};
+$('form').onsubmit = e => { e.preventDefault(); const t = $('text').value.trim(); if (t) { socket.emit('msg', t); $('text').value = ''; } };
+$('next').onclick = next;
+for (const [btn, report] of [['block', false], ['report', true]])
+  $(btn).onclick = () => { socket.emit('block', report); state(false); add(report ? 'রিপোর্ট করা হয়েছে।' : 'ব্লক করা হয়েছে।'); };
+$('exit').onclick = () => location.reload();
+</script>
+</body>
+</html>
